@@ -3,90 +3,282 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NERA | Aktiflik Onay</title>
+    <title>NERA | Community Hub</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="Css/style.css">
 </head>
 <body>
-    <!-- Arka Plan Izgara ve Neon Efektleri -->
-    <div class="bg-grid"></div>
+    <div class="bg-stars"></div>
     <div class="bg-glow bg-glow-1"></div>
     <div class="bg-glow bg-glow-2"></div>
 
-    <main class="center-wrap">
-        <div class="verify-card">
-            <div class="card-top-line"></div>
+    <!-- ÜST CAM NAVBAR -->
+    <header class="top-navbar">
+        <div class="nav-container">
+            <a href="#anasayfa" class="nav-brand">
+                <div class="nav-logo-box">
+                    <img id="navServerIcon" src="" alt="Logo" class="hidden">
+                    <svg id="navDefaultSvg" viewBox="0 0 64 64" class="nav-n-svg">
+                        <defs>
+                            <linearGradient id="navNGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#f3e8ff"/>
+                                <stop offset="50%" stop-color="#a855f7"/>
+                                <stop offset="100%" stop-color="#581c87"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M14 52V12h10l16 24V12h10v40H40L24 28v24H14z" fill="url(#navNGrad)"/>
+                        <ellipse cx="32" cy="34" rx="28" ry="11" fill="none" stroke="#c084fc" stroke-width="1.8" transform="rotate(-22 32 34)" opacity="0.8"/>
+                    </svg>
+                </div>
+                <span id="navBrandName">NERA</span>
+            </a>
 
-            <!-- Üst Canlı Rozet -->
-            <div class="top-status-row">
-                <span class="live-pill">
-                    <span class="pulse-dot"></span> Sistem Aktif
-                </span>
-                <span class="sub-tag" id="serverSub">Community Hub • Aktiflik Onay</span>
+            <nav class="top-nav-menu" id="topNavMenu">
+                <a href="#anasayfa" class="top-nav-link active"><i class="fa-solid fa-house"></i> Ana Sayfa</a>
+                <a href="#aktiflik" class="top-nav-link"><i class="fa-solid fa-bolt"></i> Aktiflik Onay</a>
+                <a href="#durum" class="top-nav-link"><i class="fa-solid fa-chart-simple"></i> İstatistikler</a>
+                <a href="#topluluk" class="top-nav-link"><i class="fa-solid fa-users"></i> Topluluk</a>
+                <a href="#hakkinda" class="top-nav-link"><i class="fa-solid fa-star"></i> Hakkında</a>
+            </nav>
+
+            <div class="nav-actions">
+                <span class="lang-pill"><i class="fa-solid fa-globe"></i> Türkçe</span>
+                <button id="refreshAllBtn" class="circle-action-btn" title="Verileri Yenile">
+                    <i class="fa-solid fa-rotate"></i>
+                </button>
+                <button id="mobileNavToggle" class="circle-action-btn mobile-only" title="Menü">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-wrapper">
+        <!-- HERO BANNER + SAĞ SUNUCU DURUMU -->
+        <section class="hero-section" id="anasayfa">
+            <div class="hero-inner">
+                <!-- Sol Yüzen Neon N Logosu -->
+                <div class="hero-floating-emblem">
+                    <svg viewBox="0 0 140 140" class="hero-n-svg">
+                        <defs>
+                            <linearGradient id="heroNGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="45%" stop-color="#c084fc"/>
+                                <stop offset="100%" stop-color="#581c87"/>
+                            </linearGradient>
+                        </defs>
+                        <ellipse cx="70" cy="72" rx="60" ry="22" fill="none" stroke="#a855f7" stroke-width="2.5" transform="rotate(-24 70 72)" opacity="0.75" class="orbit-ring"/>
+                        <path d="M32 108V32h20l36 52V32h20v76H88L52 56v52H32z" fill="url(#heroNGrad)"/>
+                    </svg>
+                </div>
+
+                <!-- Orta Başlık -->
+                <div class="hero-center-content">
+                    <h1 class="metallic-title" id="heroTitle">NERA</h1>
+                    <div class="tracked-subtitle" id="heroSub">C O M M U N I T Y &nbsp; H U B</div>
+                    <div class="slogan-row">
+                        <span class="slogan-line"></span>
+                        <p id="heroSlogan">Her şeyin birleştiği bir merkez.</p>
+                        <span class="slogan-line"></span>
+                    </div>
+                    <a href="#aktiflik" id="heroJoinBtn" target="_blank" rel="noopener noreferrer" class="btn-hero-discord">
+                        <i class="fa-brands fa-discord"></i>
+                        <span>Sunucumuza Katıl</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+
+                <!-- Sağ Yüzen Sunucu Durumu Kartı -->
+                <div class="cyber-card hero-status-card">
+                    <div class="status-head">
+                        <span class="dot-online-glow"></span>
+                        <span>Sunucu Durumu</span>
+                    </div>
+                    <div class="status-big-row">
+                        <i class="fa-solid fa-wave-square pulse-wave"></i>
+                        <span class="status-active-word" id="statusText">Aktif</span>
+                    </div>
+                    <div class="status-split">
+                        <div class="stat-mini">
+                            <span class="mini-lbl"><i class="fa-solid fa-users"></i> Toplam Üye</span>
+                            <strong id="totalMembersText">-</strong>
+                        </div>
+                        <div class="stat-mini">
+                            <span class="mini-lbl"><i class="fa-solid fa-circle text-green"></i> Çevrimiçi</span>
+                            <strong class="text-green" id="onlineMembersText">-</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. SATIR: AKTİFLİK ONAY + CANLI DURUM DAĞILIMI -->
+        <section class="mid-grid" id="aktiflik">
+            <!-- Sol Geniş Kart: Aylık Aktivite & Aktiflik Onay -->
+            <div class="cyber-card activity-verify-card">
+                <div class="card-head">
+                    <div class="card-title">
+                        <i class="fa-solid fa-chart-column icon-neon"></i>
+                        <span>Aktiflik Onay Sistemi</span>
+                    </div>
+                    <span class="date-badge">
+                        <i class="fa-regular fa-calendar"></i>
+                        <span id="currentDateBadge">Aralık</span>
+                    </span>
+                </div>
+
+                <div class="verify-split-body">
+                    <!-- Sol Görsel + Gerçek Sayaç -->
+                    <div class="verify-left-visual">
+                        <div class="silhouette-glow">
+                            <i class="fa-solid fa-users-rays"></i>
+                        </div>
+                        <div class="verify-counter-box">
+                            <div class="counter-num">
+                                <span id="local-verify-count">0</span>
+                                <i class="fa-solid fa-circle-check text-green"></i>
+                            </div>
+                            <div class="counter-label">Bu Cihazdan Onay</div>
+                        </div>
+                    </div>
+
+                    <div class="v-divider"></div>
+
+                    <!-- Sağ İnteraktif Aktifim Formu -->
+                    <form id="aktiflikForm" class="verify-form-side">
+                        <div class="form-row">
+                            <div class="input-wrap">
+                                <label for="discordNick">Discord Kullanıcı Adın</label>
+                                <div class="neon-input">
+                                    <i class="fa-solid fa-at"></i>
+                                    <input type="text" id="discordNick" placeholder="Örn: kullaniciadi" autocomplete="off" required>
+                                </div>
+                            </div>
+
+                            <div class="input-wrap small-select">
+                                <label for="bolgeSecim">Topluluk</label>
+                                <select id="bolgeSecim" class="neon-select">
+                                    <option value="🇹🇷 Türkçe">🇹🇷 Türkçe</option>
+                                    <option value="🌍 Global">🌍 Global</option>
+                                    <option value="🎮 Gaming">🎮 Gaming</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="aktifimBtn" class="btn-aktifim-neon">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>Aktifim</span>
+                        </button>
+
+                        <div id="verifyStatusBox" class="verify-status hidden"></div>
+                    </form>
+                </div>
             </div>
 
-            <!-- Parlayan N Logosu -->
-            <div class="emblem-wrap">
-                <svg viewBox="0 0 80 80" class="neon-n-svg">
-                    <defs>
-                        <linearGradient id="nLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#f3e8ff"/>
-                            <stop offset="50%" stop-color="#a855f7"/>
-                            <stop offset="100%" stop-color="#581c87"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M18 62V18h12l20 28V18h12v44H50L30 34v28H18z" fill="url(#nLogoGrad)"/>
-                    <ellipse cx="40" cy="41" rx="34" ry="13" fill="none" stroke="#c084fc" stroke-width="1.8" transform="rotate(-22 40 41)" opacity="0.75"/>
-                </svg>
+            <!-- Sağ Kart: Canlı Discord Durum İstatistikleri (Gerçek Veriler) -->
+            <div class="cyber-card" id="durum">
+                <div class="card-head">
+                    <div class="card-title">
+                        <i class="fa-solid fa-signal icon-neon"></i>
+                        <span>Canlı Durum Dağılımı</span>
+                    </div>
+                    <span class="live-chip">CANLI</span>
+                </div>
+
+                <div class="bars-list">
+                    <div class="bar-row">
+                        <span class="bar-name"><span class="s-dot online"></span> Çevrimiçi</span>
+                        <div class="bar-track"><div class="bar-fill green-fill" id="bar-online"></div></div>
+                        <span class="bar-val" id="val-online">0</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-name"><span class="s-dot idle"></span> Boşta</span>
+                        <div class="bar-track"><div class="bar-fill yellow-fill" id="bar-idle"></div></div>
+                        <span class="bar-val" id="val-idle">0</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-name"><span class="s-dot dnd"></span> Rahatsız Etme</span>
+                        <div class="bar-track"><div class="bar-fill red-fill" id="bar-dnd"></div></div>
+                        <span class="bar-val" id="val-dnd">0</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-name"><i class="fa-solid fa-gamepad icon-neon"></i> Oyunda</span>
+                        <div class="bar-track"><div class="bar-fill purple-fill" id="bar-game"></div></div>
+                        <span class="bar-val" id="val-game">0</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-name"><i class="fa-solid fa-headset icon-neon"></i> Ses Kanalında</span>
+                        <div class="bar-track"><div class="bar-fill cyan-fill" id="bar-voice"></div></div>
+                        <span class="bar-val" id="val-voice">0</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. SATIR: AKTİF ÜYELER + SON ONAYLAR/SES + HAKKINDA -->
+        <section class="bottom-grid" id="topluluk">
+            <!-- Kart 1: Canlı Çevrimiçi Üyeler -->
+            <div class="cyber-card">
+                <div class="card-head">
+                    <div class="card-title">
+                        <i class="fa-solid fa-trophy icon-neon"></i>
+                        <span>Aktif Discord Üyeleri</span>
+                    </div>
+                    <span class="count-tag" id="shown-members-count">0 Aktif</span>
+                </div>
+
+                <div class="mini-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="memberSearchInput" placeholder="Üye veya oyun ara...">
+                </div>
+
+                <div class="scroll-list" id="membersList">
+                    <div class="empty-state">Discord üyeleri yükleniyor...</div>
+                </div>
             </div>
 
-            <h1 id="serverTitle">NERA</h1>
-            <p class="subtitle">Sunucuda aktif olduğunu doğrulamak için Discord kullanıcı adını yaz ve <strong>Aktifim</strong> butonuna bas.</p>
-
-            <!-- 3 Adım Mini Gösterge -->
-            <div class="steps-bar">
-                <div class="step-chip"><i class="fa-solid fa-pen"></i> Adını Yaz</div>
-                <i class="fa-solid fa-chevron-right step-arrow"></i>
-                <div class="step-chip"><i class="fa-solid fa-bolt"></i> Onayla</div>
-                <i class="fa-solid fa-chevron-right step-arrow"></i>
-                <div class="step-chip"><i class="fa-brands fa-discord"></i> İletilsin</div>
-            </div>
-
-            <!-- Onay Formu -->
-            <form id="aktiflikForm">
-                <div class="input-group">
-                    <label for="discordNick">Discord Kullanıcı Adın</label>
-                    <div class="input-box">
-                        <i class="fa-solid fa-at"></i>
-                        <input
-                            type="text"
-                            id="discordNick"
-                            placeholder="Örn: kullaniciadi"
-                            autocomplete="off"
-                            required
-                        >
+            <!-- Kart 2: Son Onaylar & Ses Kanalları -->
+            <div class="cyber-card">
+                <div class="card-head">
+                    <div class="card-title">
+                        <i class="fa-solid fa-bolt icon-neon"></i>
+                        <span>Canlı Akış</span>
+                    </div>
+                    <div class="mini-tabs">
+                        <button type="button" id="tabOnayBtn" class="mini-tab active">Son Onaylar</button>
+                        <button type="button" id="tabSesBtn" class="mini-tab">Ses Kanalları</button>
                     </div>
                 </div>
 
-                <button type="submit" id="aktifimBtn" class="btn-aktifim">
-                    <i class="fa-solid fa-bolt"></i>
-                    <span>Aktifim</span>
-                </button>
-            </form>
-
-            <!-- Sonuç & Makbuz Alanı -->
-            <div id="statusBox" class="status-box hidden"></div>
-            <div id="receiptBox" class="receipt-box hidden"></div>
-
-            <!-- Alt Kısım -->
-            <div class="card-footer">
-                <a href="#" id="discordJoinLink" target="_blank" rel="noopener noreferrer" class="discord-link">
-                    <i class="fa-brands fa-discord"></i>
-                    <span>Discord Sunucusuna Katıl</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                </a>
+                <div class="scroll-list" id="verifyHistoryList"></div>
+                <div class="scroll-list hidden" id="voiceList">
+                    <div class="empty-state">Ses kanalları yükleniyor...</div>
+                </div>
             </div>
-        </div>
+
+            <!-- Kart 3: NERA Hakkında & Kozmik Gezegen -->
+            <div class="cyber-card about-cosmic-card" id="hakkinda">
+                <div>
+                    <div class="card-head">
+                        <div class="card-title">
+                            <i class="fa-solid fa-star icon-neon"></i>
+                            <span id="aboutTitle">NERA Hakkında</span>
+                        </div>
+                    </div>
+                    <p class="about-desc" id="aboutDesc">
+                        NERA, dünyanın dört bir yanından oyuncuları, geliştiricileri ve içerik üreticilerini bir araya getiren topluluk merkezidir.
+                    </p>
+                </div>
+
+                <div class="about-bottom">
+                    <div class="social-row" id="socialLinks"></div>
+                    <div class="cosmic-motto">
+                        <span>BİRLİKTE<br>DAHA GÜÇLÜYÜZ</span>
+                        <div class="motto-line">◆</div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <script type="module" src="Js/Ts/app.js"></script>

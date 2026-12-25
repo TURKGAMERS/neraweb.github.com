@@ -44,3 +44,9 @@ export interface DiscordWidgetResponse {
     members: DiscordWidgetMember[];
     presence_count: number;
 }
+
+export interface LocalVerifyRecord {
+    nick: string;
+    bolge: string;
+    timestamp: number;
+}

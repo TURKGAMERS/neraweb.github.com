@@ -1,16 +1,36 @@
 import { NERA_CONFIG } from "../Ayarlar/config.js";
-const STORAGE_KEY = "nera_son_aktiflik_onay";
-const STORAGE_NICK_KEY = "nera_son_onaylanan_nick";
+const STORAGE_COOLDOWN_KEY = "nera_son_aktiflik_zaman";
+const STORAGE_RECORDS_KEY = "nera_gercek_onay_kayitlari";
+let tumAktifUyeler = [];
+let aktifDavetKodu = "";
 function getEl(id) {
     return document.getElementById(id);
+}
+function setText(id, text) {
+    const el = document.getElementById(id);
+    if (el)
+        el.innerText = text;
 }
 function escapeHtml(str) {
     const div = document.createElement("div");
     div.textContent = str;
     return div.innerHTML;
 }
+function temizDavetKoduAl(girdi) {
+    if (!girdi || girdi === "DAVET_KODUNU_YAZ")
+        return "";
+    let temiz = girdi.trim();
+    temiz = temiz.replace(/^https?:\/\/(www\.)?(discord\.gg|discord\.com\/invite|discordapp\.com\/invite)\//i, "");
+    return temiz.split("?")[0].split("/")[0].trim();
+}
+function temizSunucuIDAl(girdi) {
+    if (!girdi || girdi === "SUNUCU_ID_YAZ")
+        return "";
+    const eslesme = girdi.trim().match(/\d{17,20}/);
+    return eslesme ? eslesme[0] : "";
+}
 function kalanBeklemeDakika() {
-    const kayit = localStorage.getItem(STORAGE_KEY);
+    const kayit = localStorage.getItem(STORAGE_COOLDOWN_KEY);
     if (!kayit)
         return 0;
     const sonZaman = Number(kayit);
@@ -18,23 +38,68 @@ function kalanBeklemeDakika() {
         return 0;
     const gecenMs = Date.now() - sonZaman;
     const beklemeMs = (NERA_CONFIG.beklemeDakika || 60) * 60 * 1000;
-    if (gecenMs < beklemeMs) {
-        return Math.ceil((beklemeMs - gecenMs) / 60000);
-    }
-    return 0;
+    return gecenMs < beklemeMs ? Math.ceil((beklemeMs - gecenMs) / 60000) : 0;
 }
-function durumGoster(tip, mesajHtml) {
-    const box = getEl("statusBox");
+function kayitlariOku() {
+    try {
+        const raw = localStorage.getItem(STORAGE_RECORDS_KEY);
+        if (!raw)
+            return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    }
+    catch {
+        return [];
+    }
+}
+function kayitEkle(record) {
+    const liste = kayitlariOku();
+    liste.unshift(record);
+    localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(liste.slice(0, 15)));
+}
+function onayKayitlariniCiz() {
+    const liste = kayitlariOku();
+    setText("local-verify-count", String(liste.length));
+    const container = getEl("verifyHistoryList");
+    if (!container)
+        return;
+    if (liste.length === 0) {
+        container.innerHTML = `<div class="empty-state">Henüz bu cihazdan onay kaydı yok. İlk aktiflik onayını sen ver!</div>`;
+        return;
+    }
+    container.innerHTML = liste
+        .slice(0, 5)
+        .map((item) => {
+        const saat = new Date(item.timestamp).toLocaleTimeString("tr-TR", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+        const basHarf = item.nick.charAt(0).toUpperCase() || "N";
+        return `
+            <div class="event-row fade-in">
+                <div class="ev-left">
+                    <div class="ev-badge">${escapeHtml(basHarf)}</div>
+                    <div>
+                        <div class="ev-title">Aktiflik Onaylandı: <strong>${escapeHtml(item.nick)}</strong></div>
+                        <div class="ev-sub">${escapeHtml(item.bolge)}</div>
+                    </div>
+                </div>
+                <span class="ev-time">${saat}</span>
+            </div>`;
+    })
+        .join("");
+}
+function durumMesajiGoster(tip, html) {
+    const box = getEl("verifyStatusBox");
     if (!box)
         return;
-    box.className = `status-box ${tip}`;
-    box.innerHTML = mesajHtml;
+    box.className = `verify-status ${tip}`;
+    box.innerHTML = html;
     box.classList.remove("hidden");
 }
-function butonVeKartDurumuGuncelle() {
+function aktifimButonGuncelle() {
     const btn = getEl("aktifimBtn");
     const nickInput = getEl("discordNick");
-    const receipt = getEl("receiptBox");
     const kalan = kalanBeklemeDakika();
     if (!btn)
         return;
@@ -43,54 +108,40 @@ function butonVeKartDurumuGuncelle() {
         btn.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>Aktiflik Onaylandı (${kalan} dk)</span>`;
         if (nickInput)
             nickInput.disabled = true;
-        const sonNick = localStorage.getItem(STORAGE_NICK_KEY);
-        const sonZaman = Number(localStorage.getItem(STORAGE_KEY) || "0");
-        if (receipt && sonNick && sonZaman > 0) {
-            const saat = new Date(sonZaman).toLocaleTimeString("tr-TR", {
-                hour: "2-digit",
-                minute: "2-digit"
-            });
-            receipt.innerHTML = `
-                <div class="receipt-row">
-                    <span><i class="fa-solid fa-user-check"></i> <strong>${escapeHtml(sonNick)}</strong></span>
-                    <span class="receipt-time">${saat} • Doğrulandı</span>
-                </div>
-            `;
-            receipt.classList.remove("hidden");
-        }
     }
     else {
         btn.disabled = false;
         btn.innerHTML = `<i class="fa-solid fa-bolt"></i><span>Aktifim</span>`;
         if (nickInput)
             nickInput.disabled = false;
-        receipt?.classList.add("hidden");
     }
 }
 async function aktiflikGonder(e) {
     e.preventDefault();
     const nickInput = getEl("discordNick");
+    const bolgeSelect = getEl("bolgeSecim");
     const btn = getEl("aktifimBtn");
     if (!nickInput || !btn)
         return;
     const nick = nickInput.value.trim();
+    const bolge = bolgeSelect?.value ?? "Genel";
     if (nick.length < 2) {
-        durumGoster("error", `<i class="fa-solid fa-circle-exclamation"></i> Lütfen geçerli Discord kullanıcı adını yaz.`);
+        durumMesajiGoster("error", `<i class="fa-solid fa-circle-exclamation"></i> Geçerli bir Discord kullanıcı adı yaz.`);
         return;
     }
     const kalan = kalanBeklemeDakika();
     if (kalan > 0) {
-        durumGoster("info", `<i class="fa-solid fa-clock"></i> Zaten aktifliğini onayladın. ${kalan} dakika sonra tekrar basabilirsin.`);
-        butonVeKartDurumuGuncelle();
+        durumMesajiGoster("info", `<i class="fa-solid fa-clock"></i> ${kalan} dakika sonra tekrar onaylayabilirsin.`);
+        aktifimButonGuncelle();
         return;
     }
     const webhook = NERA_CONFIG.aktiflikWebhookURL.trim();
     if (!webhook || webhook === "BURAYA_WEBHOOK_URL_YAPISTIR") {
-        durumGoster("error", `<i class="fa-solid fa-triangle-exclamation"></i> Webhook ayarlanmamış! <code>Ayarlar/config.ts</code> içine Webhook URL'ni ekleyip <code>npx tsc</code> çalıştır.`);
+        durumMesajiGoster("error", `<i class="fa-solid fa-triangle-exclamation"></i> Webhook ayarlanmamış! <code>Ayarlar/config.ts</code> içine Webhook URL'ni ekleyip <code>npx tsc</code> çalıştır.`);
         return;
     }
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Doğrulanıyor...</span>`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Onaylanıyor...</span>`;
     const simdi = new Date();
     const tarihStr = simdi.toLocaleString("tr-TR", {
         day: "2-digit",
@@ -107,10 +158,11 @@ async function aktiflikGonder(e) {
                 color: 11032055,
                 fields: [
                     { name: "Discord Kullanıcısı", value: `**${nick}**`, inline: true },
+                    { name: "Bölge / Kategori", value: bolge, inline: true },
                     { name: "Durum", value: "Aktifim 🟢", inline: true },
                     { name: "Onay Zamanı", value: tarihStr, inline: false }
                 ],
-                footer: { text: `${NERA_CONFIG.sunucuAdi} Aktiflik Sistemi` },
+                footer: { text: `${NERA_CONFIG.sunucuAdi} Community Hub` },
                 timestamp: simdi.toISOString()
             }
         ]
@@ -124,49 +176,336 @@ async function aktiflikGonder(e) {
         if (!res.ok) {
             throw new Error(`Discord Webhook hatası (HTTP ${res.status})`);
         }
-        localStorage.setItem(STORAGE_KEY, String(Date.now()));
-        localStorage.setItem(STORAGE_NICK_KEY, nick);
+        const nowMs = Date.now();
+        localStorage.setItem(STORAGE_COOLDOWN_KEY, String(nowMs));
+        kayitEkle({ nick, bolge, timestamp: nowMs });
+        onayKayitlariniCiz();
         nickInput.value = "";
-        durumGoster("success", `<i class="fa-solid fa-circle-check"></i> Harika <strong>${escapeHtml(nick)}</strong>, aktifliğin Discord'a iletildi!`);
+        durumMesajiGoster("success", `<i class="fa-solid fa-circle-check"></i> Teşekkürler <strong>${escapeHtml(nick)}</strong>, aktifliğin Discord'a iletildi!`);
     }
     catch (err) {
         const msg = err instanceof Error ? err.message : "Bilinmeyen hata";
         if (msg.toLowerCase().includes("failed to fetch")) {
-            durumGoster("error", `<i class="fa-solid fa-wifi"></i> Discord'a ulaşılamadı. İnternet bağlantını veya VPN/DNS ayarını kontrol edip tekrar dene.`);
+            durumMesajiGoster("error", `<i class="fa-solid fa-wifi"></i> Discord'a ulaşılamadı. İnternetini veya VPN/DNS ayarını kontrol et.`);
         }
         else {
-            durumGoster("error", `<i class="fa-solid fa-circle-xmark"></i> Gönderilemedi: ${escapeHtml(msg)}`);
+            durumMesajiGoster("error", `<i class="fa-solid fa-circle-xmark"></i> Hata: ${escapeHtml(msg)}`);
         }
     }
     finally {
-        butonVeKartDurumuGuncelle();
+        aktifimButonGuncelle();
     }
 }
-function baslat() {
-    const titleEl = getEl("serverTitle");
-    const subEl = getEl("serverSub");
-    const joinBtn = getEl("discordJoinLink");
-    if (titleEl)
-        titleEl.innerText = NERA_CONFIG.sunucuAdi;
-    if (subEl)
-        subEl.innerText = NERA_CONFIG.altBaslik;
-    document.title = `${NERA_CONFIG.sunucuAdi} | Aktiflik Onay`;
-    if (joinBtn) {
-        if (NERA_CONFIG.davetLinki && !NERA_CONFIG.davetLinki.includes("DAVET_KODUN")) {
-            joinBtn.href = NERA_CONFIG.davetLinki;
-        }
-        else {
-            joinBtn.classList.add("hidden");
+function durumMetni(status) {
+    switch (status) {
+        case "online":
+            return "Çevrimiçi";
+        case "idle":
+            return "Boşta";
+        case "dnd":
+            return "Rahatsız Etmeyin";
+        default:
+            return "Aktif";
+    }
+}
+function sosyalMedyaKur(davetKodu) {
+    const container = getEl("socialLinks");
+    if (!container)
+        return;
+    container.innerHTML = "";
+    const inviteUrl = davetKodu ? `https://discord.gg/${davetKodu}` : "";
+    const liste = [
+        { url: inviteUrl, cls: "discord", icon: '<i class="fa-brands fa-discord"></i>', title: "Discord" },
+        { url: NERA_CONFIG.sosyalMedya.youtube, cls: "youtube", icon: '<i class="fa-brands fa-youtube"></i>', title: "YouTube" },
+        { url: NERA_CONFIG.sosyalMedya.kick, cls: "kick", icon: "K", title: "Kick" },
+        { url: NERA_CONFIG.sosyalMedya.instagram, cls: "insta", icon: '<i class="fa-brands fa-instagram"></i>', title: "Instagram" },
+        { url: NERA_CONFIG.sosyalMedya.tiktok, cls: "tiktok", icon: '<i class="fa-brands fa-tiktok"></i>', title: "TikTok" },
+        { url: NERA_CONFIG.sosyalMedya.website, cls: "web", icon: '<i class="fa-solid fa-globe"></i>', title: "Web" }
+    ];
+    for (const item of liste) {
+        if (item.url && item.url.trim() !== "") {
+            const a = document.createElement("a");
+            a.href = item.url;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.className = `soc-btn ${item.cls}`;
+            a.title = item.title;
+            a.innerHTML = item.icon;
+            container.appendChild(a);
         }
     }
-    butonVeKartDurumuGuncelle();
-    setInterval(() => {
-        butonVeKartDurumuGuncelle();
-    }, 30000);
-    const form = getEl("aktiflikForm");
-    form?.addEventListener("submit", (e) => {
+}
+function uyeleriListele(liste) {
+    const container = getEl("membersList");
+    setText("shown-members-count", `${liste.length} Aktif`);
+    if (!container)
+        return;
+    if (liste.length === 0) {
+        container.innerHTML = `<div class="empty-state">Eşleşen veya görüntülenebilen aktif üye yok.</div>`;
+        return;
+    }
+    container.innerHTML = liste
+        .slice(0, 30)
+        .map((m) => {
+        const avatar = m.avatar_url || "https://cdn.discordapp.com/embed/avatars/0.png";
+        const oyun = m.game?.name
+            ? `<i class="fa-solid fa-gamepad"></i> ${escapeHtml(m.game.name)}`
+            : durumMetni(m.status);
+        return `
+            <div class="member-row">
+                <div class="m-avatar-wrap">
+                    <img src="${escapeHtml(avatar)}" alt="${escapeHtml(m.username)}" loading="lazy">
+                    <span class="m-status ${m.status}"></span>
+                </div>
+                <div class="m-info">
+                    <div class="m-name">${escapeHtml(m.username)}</div>
+                    <div class="m-game">${oyun}</div>
+                </div>
+            </div>`;
+    })
+        .join("");
+}
+function sesKanallariniListele(kanallar, uyeler) {
+    const container = getEl("voiceList");
+    if (!container)
+        return;
+    const aktifSes = kanallar
+        .map((ch) => ({
+        kanal: ch,
+        kisiler: uyeler.filter((m) => m.channel_id === ch.id)
+    }))
+        .sort((a, b) => a.kanal.position - b.kanal.position);
+    if (aktifSes.length === 0) {
+        container.innerHTML = `<div class="empty-state">Widget'ta ses kanalı bulunamadı.</div>`;
+        return;
+    }
+    container.innerHTML = aktifSes
+        .map(({ kanal, kisiler }) => {
+        const chipler = kisiler.length > 0
+            ? `<div class="v-members">` +
+                kisiler
+                    .map((k) => `
+                        <div class="v-chip">
+                            <img src="${escapeHtml(k.avatar_url || "https://cdn.discordapp.com/embed/avatars/0.png")}" alt="${escapeHtml(k.username)}">
+                            <span>${escapeHtml(k.username)}</span>
+                        </div>`)
+                    .join("") +
+                `</div>`
+            : "";
+        return `
+            <div class="voice-card-row">
+                <div class="voice-head">
+                    <span><i class="fa-solid fa-volume-high"></i> ${escapeHtml(kanal.name)}</span>
+                    <span class="v-count">${kisiler.length} kişi</span>
+                </div>
+                ${chipler}
+            </div>`;
+    })
+        .join("");
+}
+function barGuncelle(barId, valId, sayi, toplam) {
+    setText(valId, String(sayi));
+    const bar = getEl(barId);
+    if (bar) {
+        const yuzde = toplam > 0 ? Math.min(100, Math.round((sayi / toplam) * 100)) : 0;
+        bar.style.width = `${yuzde}%`;
+    }
+}
+async function discordVerileriniCek() {
+    const davetKodu = temizDavetKoduAl(NERA_CONFIG.davetKodu);
+    const sunucuID = temizSunucuIDAl(NERA_CONFIG.sunucuID);
+    aktifDavetKodu = davetKodu;
+    sosyalMedyaKur(davetKodu);
+    const joinBtn = getEl("heroJoinBtn");
+    if (joinBtn) {
+        if (davetKodu) {
+            joinBtn.href = `https://discord.gg/${davetKodu}`;
+        }
+        else {
+            joinBtn.href = "#aktiflik";
+        }
+    }
+    if (!davetKodu && !sunucuID) {
+        setText("statusText", "Hazır");
+        setText("totalMembersText", "-");
+        setText("onlineMembersText", "-");
+        const membersList = getEl("membersList");
+        if (membersList) {
+            membersList.innerHTML = `<div class="empty-state">Canlı Discord üyeleri için <code>Ayarlar/config.ts</code> içine <code>davetKodu</code> ve <code>sunucuID</code> girin.</div>`;
+        }
+        return;
+    }
+    let davetBasarili = false;
+    if (davetKodu) {
+        try {
+            const res = await fetch(`https://discord.com/api/v10/invites/${encodeURIComponent(davetKodu)}?with_counts=true`);
+            if (!res.ok)
+                throw new Error(`HTTP ${res.status}`);
+            const data = (await res.json());
+            const g = data.guild;
+            davetBasarili = true;
+            document.title = `${g.name} | Community Hub`;
+            setText("navBrandName", g.name);
+            setText("heroTitle", g.name);
+            setText("aboutTitle", `${g.name} Hakkında`);
+            const aciklama = g.description || NERA_CONFIG.hakkindaMetni;
+            setText("aboutDesc", aciklama);
+            setText("totalMembersText", (data.approximate_member_count ?? 0).toLocaleString("tr-TR"));
+            setText("onlineMembersText", (data.approximate_presence_count ?? 0).toLocaleString("tr-TR"));
+            setText("statusText", "Aktif");
+            if (g.icon) {
+                const ext = g.icon.startsWith("a_") ? "gif" : "png";
+                const iconUrl = `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.${ext}?size=256`;
+                const navIcon = getEl("navServerIcon");
+                if (navIcon) {
+                    navIcon.src = iconUrl;
+                    navIcon.classList.remove("hidden");
+                    getEl("navDefaultSvg")?.classList.add("hidden");
+                }
+            }
+            const bannerImg = g.banner || g.splash;
+            const heroBg = getEl("heroSection");
+            if (bannerImg && heroBg) {
+                const folder = g.banner ? "banners" : "splashes";
+                const ext = bannerImg.startsWith("a_") ? "gif" : "png";
+                const bannerUrl = `https://cdn.discordapp.com/${folder}/${g.id}/${bannerImg}.${ext}?size=1024`;
+                heroBg.style.backgroundImage = `linear-gradient(90deg, rgba(6,4,14,0.92), rgba(6,4,14,0.72)), url('${bannerUrl}')`;
+            }
+        }
+        catch {
+            // Invite API erişilemezse Widget veya varsayılan config bilgileri korunur
+        }
+    }
+    if (sunucuID) {
+        try {
+            const wRes = await fetch(`https://discord.com/api/guilds/${encodeURIComponent(sunucuID)}/widget.json`);
+            if (!wRes.ok)
+                throw new Error(`HTTP ${wRes.status}`);
+            const wData = (await wRes.json());
+            tumAktifUyeler = wData.members ?? [];
+            if (!davetBasarili) {
+                document.title = `${wData.name} | Community Hub`;
+                setText("navBrandName", wData.name);
+                setText("heroTitle", wData.name);
+                setText("aboutTitle", `${wData.name} Hakkında`);
+                setText("onlineMembersText", (wData.presence_count ?? tumAktifUyeler.length).toLocaleString("tr-TR"));
+                setText("statusText", "Aktif");
+                if (wData.instant_invite && joinBtn) {
+                    joinBtn.href = wData.instant_invite;
+                }
+            }
+            let cOnline = 0;
+            let cIdle = 0;
+            let cDnd = 0;
+            let cGame = 0;
+            let cVoice = 0;
+            for (const m of tumAktifUyeler) {
+                if (m.status === "online")
+                    cOnline++;
+                else if (m.status === "idle")
+                    cIdle++;
+                else if (m.status === "dnd")
+                    cDnd++;
+                if (m.game)
+                    cGame++;
+                if (m.channel_id)
+                    cVoice++;
+            }
+            const refToplam = Math.max(tumAktifUyeler.length, 1);
+            barGuncelle("bar-online", "val-online", cOnline, refToplam);
+            barGuncelle("bar-idle", "val-idle", cIdle, refToplam);
+            barGuncelle("bar-dnd", "val-dnd", cDnd, refToplam);
+            barGuncelle("bar-game", "val-game", cGame, refToplam);
+            barGuncelle("bar-voice", "val-voice", cVoice, refToplam);
+            uyeleriListele(tumAktifUyeler);
+            sesKanallariniListele(wData.channels ?? [], tumAktifUyeler);
+        }
+        catch {
+            const membersList = getEl("membersList");
+            const voiceList = getEl("voiceList");
+            if (membersList) {
+                membersList.innerHTML = `<div class="empty-state">Canlı üye listesi için Discord Sunucu Ayarları &gt; Widget'ı açın.</div>`;
+            }
+            if (voiceList) {
+                voiceList.innerHTML = `<div class="empty-state">Ses kanalları için Widget açık olmalıdır.</div>`;
+            }
+        }
+    }
+    else {
+        const membersList = getEl("membersList");
+        const voiceList = getEl("voiceList");
+        if (membersList)
+            membersList.innerHTML = `<div class="empty-state">Widget verisi için <code>sunucuID</code> girin.</div>`;
+        if (voiceList)
+            voiceList.innerHTML = `<div class="empty-state">Ses kanalları için <code>sunucuID</code> girin.</div>`;
+    }
+}
+function eventleriBagla() {
+    // Üst menü aktiflik geçişleri
+    document.querySelectorAll(".top-nav-link").forEach((link) => {
+        link.addEventListener("click", () => {
+            document.querySelectorAll(".top-nav-link").forEach((l) => l.classList.remove("active"));
+            link.classList.add("active");
+        });
+    });
+    // Mobil menü
+    const navMenu = getEl("topNavMenu");
+    getEl("mobileNavToggle")?.addEventListener("click", () => {
+        navMenu?.classList.toggle("open");
+    });
+    // Arama filtresi
+    const searchInput = getEl("memberSearchInput");
+    searchInput?.addEventListener("input", () => {
+        const q = searchInput.value.toLowerCase().trim();
+        const filtreli = tumAktifUyeler.filter((m) => m.username.toLowerCase().includes(q) ||
+            (m.game && m.game.name.toLowerCase().includes(q)));
+        uyeleriListele(filtreli);
+    });
+    // Son Onaylar <-> Ses Kanalları sekme geçişi
+    const tabOnay = getEl("tabOnayBtn");
+    const tabSes = getEl("tabSesBtn");
+    const onayList = getEl("verifyHistoryList");
+    const voiceList = getEl("voiceList");
+    tabOnay?.addEventListener("click", () => {
+        tabOnay.classList.add("active");
+        tabSes?.classList.remove("active");
+        onayList?.classList.remove("hidden");
+        voiceList?.classList.add("hidden");
+    });
+    tabSes?.addEventListener("click", () => {
+        tabSes.classList.add("active");
+        tabOnay?.classList.remove("active");
+        voiceList?.classList.remove("hidden");
+        onayList?.classList.add("hidden");
+    });
+    // Yenile butonu
+    getEl("refreshAllBtn")?.addEventListener("click", () => {
+        void discordVerileriniCek();
+    });
+    // Aktifim Formu
+    getEl("aktiflikForm")?.addEventListener("submit", (e) => {
         void aktiflikGonder(e);
     });
+}
+function baslat() {
+    setText("navBrandName", NERA_CONFIG.sunucuAdi);
+    setText("heroTitle", NERA_CONFIG.sunucuAdi);
+    setText("heroSub", NERA_CONFIG.altBaslik);
+    setText("heroSlogan", NERA_CONFIG.slogan);
+    setText("aboutTitle", `${NERA_CONFIG.sunucuAdi} Hakkında`);
+    setText("aboutDesc", NERA_CONFIG.hakkindaMetni);
+    const ayStr = new Date().toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+    setText("currentDateBadge", ayStr.charAt(0).toUpperCase() + ayStr.slice(1));
+    onayKayitlariniCiz();
+    aktifimButonGuncelle();
+    eventleriBagla();
+    void discordVerileriniCek();
+    setInterval(() => {
+        aktifimButonGuncelle();
+    }, 30000);
+    setInterval(() => {
+        void discordVerileriniCek();
+    }, (NERA_CONFIG.yenilemeSuresiSn || 60) * 1000);
 }
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", baslat);
