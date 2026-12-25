@@ -2,7 +2,6 @@ import { NERA_CONFIG } from "../Ayarlar/config.js";
 const STORAGE_COOLDOWN_KEY = "nera_son_aktiflik_zaman";
 const STORAGE_RECORDS_KEY = "nera_gercek_onay_kayitlari";
 let tumAktifUyeler = [];
-let aktifDavetKodu = "";
 function getEl(id) {
     return document.getElementById(id);
 }
@@ -76,7 +75,7 @@ function onayKayitlariniCiz() {
         });
         const basHarf = item.nick.charAt(0).toUpperCase() || "N";
         return `
-            <div class="event-row fade-in">
+            <div class="event-row">
                 <div class="ev-left">
                     <div class="ev-badge">${escapeHtml(basHarf)}</div>
                     <div>
@@ -314,16 +313,10 @@ function barGuncelle(barId, valId, sayi, toplam) {
 async function discordVerileriniCek() {
     const davetKodu = temizDavetKoduAl(NERA_CONFIG.davetKodu);
     const sunucuID = temizSunucuIDAl(NERA_CONFIG.sunucuID);
-    aktifDavetKodu = davetKodu;
     sosyalMedyaKur(davetKodu);
     const joinBtn = getEl("heroJoinBtn");
     if (joinBtn) {
-        if (davetKodu) {
-            joinBtn.href = `https://discord.gg/${davetKodu}`;
-        }
-        else {
-            joinBtn.href = "#aktiflik";
-        }
+        joinBtn.href = davetKodu ? `https://discord.gg/${davetKodu}` : "#aktiflik";
     }
     if (!davetKodu && !sunucuID) {
         setText("statusText", "Hazır");
@@ -336,11 +329,12 @@ async function discordVerileriniCek() {
         return;
     }
     let davetBasarili = false;
+    const apiHatalari = [];
     if (davetKodu) {
         try {
             const res = await fetch(`https://discord.com/api/v10/invites/${encodeURIComponent(davetKodu)}?with_counts=true`);
             if (!res.ok)
-                throw new Error(`HTTP ${res.status}`);
+                throw new Error(`Davet kodu geçersiz veya süresi dolmuş (HTTP ${res.status})`);
             const data = (await res.json());
             const g = data.guild;
             davetBasarili = true;
@@ -372,15 +366,21 @@ async function discordVerileriniCek() {
                 heroBg.style.backgroundImage = `linear-gradient(90deg, rgba(6,4,14,0.92), rgba(6,4,14,0.72)), url('${bannerUrl}')`;
             }
         }
-        catch {
-            // Invite API erişilemezse Widget veya varsayılan config bilgileri korunur
+        catch (err) {
+            const msg = err instanceof Error ? err.message : "Bilinmeyen hata";
+            if (msg.toLowerCase().includes("failed to fetch")) {
+                apiHatalari.push("Tarayıcın discord.com'a erişemiyor (Türkiye erişim engeli için VPN/DNS açık olmalı).");
+            }
+            else {
+                apiHatalari.push(`Davet API: ${escapeHtml(msg)}`);
+            }
         }
     }
     if (sunucuID) {
         try {
             const wRes = await fetch(`https://discord.com/api/guilds/${encodeURIComponent(sunucuID)}/widget.json`);
             if (!wRes.ok)
-                throw new Error(`HTTP ${wRes.status}`);
+                throw new Error(`Widget kapalı veya ID hatalı (HTTP ${wRes.status})`);
             const wData = (await wRes.json());
             tumAktifUyeler = wData.members ?? [];
             if (!davetBasarili) {
@@ -420,14 +420,23 @@ async function discordVerileriniCek() {
             uyeleriListele(tumAktifUyeler);
             sesKanallariniListele(wData.channels ?? [], tumAktifUyeler);
         }
-        catch {
+        catch (err) {
+            const msg = err instanceof Error ? err.message : "Widget hatası";
             const membersList = getEl("membersList");
             const voiceList = getEl("voiceList");
-            if (membersList) {
-                membersList.innerHTML = `<div class="empty-state">Canlı üye listesi için Discord Sunucu Ayarları &gt; Widget'ı açın.</div>`;
+            if (msg.toLowerCase().includes("failed to fetch")) {
+                apiHatalari.push("Widget API'sine ulaşılamadı (Tarayıcıda Discord erişimi yok).");
+                if (membersList)
+                    membersList.innerHTML = `<div class="empty-state">Tarayıcıda discord.com erişimi yok (VPN/DNS gerekli).</div>`;
+                if (voiceList)
+                    voiceList.innerHTML = `<div class="empty-state">Discord erişimi engelli.</div>`;
             }
-            if (voiceList) {
-                voiceList.innerHTML = `<div class="empty-state">Ses kanalları için Widget açık olmalıdır.</div>`;
+            else {
+                apiHatalari.push(`Widget: ${escapeHtml(msg)}`);
+                if (membersList)
+                    membersList.innerHTML = `<div class="empty-state">Discord Sunucu Ayarları &gt; Widget'ı etkinleştirin.</div>`;
+                if (voiceList)
+                    voiceList.innerHTML = `<div class="empty-state">Widget kapalı.</div>`;
             }
         }
     }
@@ -439,21 +448,22 @@ async function discordVerileriniCek() {
         if (voiceList)
             voiceList.innerHTML = `<div class="empty-state">Ses kanalları için <code>sunucuID</code> girin.</div>`;
     }
+    if (apiHatalari.length > 0 && !davetBasarili) {
+        setText("statusText", "Bağlantı Yok");
+        durumMesajiGoster("error", apiHatalari.join("<br>"));
+    }
 }
 function eventleriBagla() {
-    // Üst menü aktiflik geçişleri
     document.querySelectorAll(".top-nav-link").forEach((link) => {
         link.addEventListener("click", () => {
             document.querySelectorAll(".top-nav-link").forEach((l) => l.classList.remove("active"));
             link.classList.add("active");
         });
     });
-    // Mobil menü
     const navMenu = getEl("topNavMenu");
     getEl("mobileNavToggle")?.addEventListener("click", () => {
         navMenu?.classList.toggle("open");
     });
-    // Arama filtresi
     const searchInput = getEl("memberSearchInput");
     searchInput?.addEventListener("input", () => {
         const q = searchInput.value.toLowerCase().trim();
@@ -461,7 +471,6 @@ function eventleriBagla() {
             (m.game && m.game.name.toLowerCase().includes(q)));
         uyeleriListele(filtreli);
     });
-    // Son Onaylar <-> Ses Kanalları sekme geçişi
     const tabOnay = getEl("tabOnayBtn");
     const tabSes = getEl("tabSesBtn");
     const onayList = getEl("verifyHistoryList");
@@ -478,11 +487,9 @@ function eventleriBagla() {
         voiceList?.classList.remove("hidden");
         onayList?.classList.add("hidden");
     });
-    // Yenile butonu
     getEl("refreshAllBtn")?.addEventListener("click", () => {
         void discordVerileriniCek();
     });
-    // Aktifim Formu
     getEl("aktiflikForm")?.addEventListener("submit", (e) => {
         void aktiflikGonder(e);
     });

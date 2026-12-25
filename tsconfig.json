@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["Ts/app.ts", "Ayarlar/config.ts"]
+  "include": ["Ts/app.ts", "Ts/types.ts", "Ayarlar/config.ts"]
 }
