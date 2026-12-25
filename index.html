@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yükleniyor... | Discord Topluluğu</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="Css/style.css">
+</head>
+<body>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-layout">
+        <!-- SOL MENÜ -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-top">
+                <a href="index.html" class="brand">
+                    <div class="brand-logo-wrap">
+                        <img id="side-icon" src="" alt="Sunucu Logosu" class="hidden">
+                        <div id="side-icon-placeholder" class="icon-placeholder">DC</div>
+                    </div>
+                    <h1 id="side-name">Sunucu</h1>
+                    <span>Discord Community Hub</span>
+                </a>
+
+                <nav class="side-nav">
+                    <a href="#genel" class="nav-item active">
+                        <i class="fa-solid fa-house"></i> <span>Genel Bakış</span>
+                    </a>
+                    <a href="#durum" class="nav-item">
+                        <i class="fa-solid fa-signal"></i> <span>Durum Dağılımı</span>
+                    </a>
+                    <a href="#uyeler" class="nav-item">
+                        <i class="fa-solid fa-users"></i> <span>Çevrimiçi Üyeler</span>
+                    </a>
+                    <a href="#ses" class="nav-item">
+                        <i class="fa-solid fa-headset"></i> <span>Ses Kanalları</span>
+                    </a>
+                    <a href="#hakkinda" class="nav-item">
+                        <i class="fa-solid fa-circle-info"></i> <span>Sunucu Hakkında</span>
+                    </a>
+                    <a href="Html/basvuru.html" class="nav-item">
+                        <i class="fa-solid fa-file-signature"></i> <span>Yetkili Başvuru</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="sidebar-bottom">
+                <div class="live-indicator">
+                    <span class="pulse-dot" id="sync-dot"></span>
+                    <span id="sync-text">Discord'a Bağlanıyor...</span>
+                </div>
+                <button id="refreshBtn" class="btn-refresh">
+                    <i class="fa-solid fa-rotate"></i> Verileri Yenile
+                </button>
+            </div>
+        </aside>
+
+        <!-- ANA İÇERİK -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="mobile-menu-btn" id="mobileMenuBtn">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="memberSearch" placeholder="Çevrimiçi üyelerde veya oyunlarda ara...">
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <a href="#" id="top-join-btn" target="_blank" class="btn-top-discord">
+                        <i class="fa-brands fa-discord"></i> Katıl
+                    </a>
+                </div>
+            </header>
+
+            <div id="setupAlert" class="setup-alert hidden">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <div id="setupAlertText"></div>
+            </div>
+
+            <!-- 1. SATIR -->
+            <section class="grid-row-1" id="genel">
+                <div class="card hero-banner" id="heroBanner">
+                    <div class="hero-left-emblem">
+                        <img id="hero-icon" src="" alt="Sunucu İkonu" class="hidden">
+                        <div id="hero-icon-placeholder" class="hero-placeholder">DC</div>
+                    </div>
+                    <div class="hero-text">
+                        <span class="hero-badge">
+                            <i class="fa-solid fa-gem"></i> <span id="boost-count">0</span> Boost
+                        </span>
+                        <h2 class="hero-title" id="hero-title">Sunucu Yükleniyor...</h2>
+                        <p class="hero-desc" id="hero-desc">Discord sunucu verileri çekiliyor.</p>
+                        <div class="hero-actions">
+                            <a href="#" id="hero-join-btn" target="_blank" class="btn-join-discord">
+                                <i class="fa-brands fa-discord"></i>
+                                <span>Sunucumuza Katıl</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                            <button id="copyInviteBtn" class="btn-copy-invite" type="button">
+                                <i class="fa-regular fa-copy"></i> Linki Kopyala
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card status-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-chart-simple icon-purple"></i>
+                            <span>Sunucu Durumu</span>
+                        </div>
+                    </div>
+
+                    <div class="status-online">
+                        <span class="pulse-dot" id="server-status-dot"></span>
+                        <span class="online-text" id="server-status-text">Bağlanıyor</span>
+                    </div>
+
+                    <div class="status-metrics">
+                        <div class="metric-box">
+                            <span class="label"><i class="fa-solid fa-users"></i> Toplam Üye</span>
+                            <strong class="big-number" id="total-members">-</strong>
+                        </div>
+                        <div class="metric-box">
+                            <span class="label"><i class="fa-solid fa-circle text-green"></i> Çevrimiçi</span>
+                            <strong class="big-number text-green" id="online-members">-</strong>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. SATIR -->
+            <section class="grid-row-2" id="durum">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-signal icon-purple"></i>
+                            <span>Canlı Durum Dağılımı</span>
+                        </div>
+                        <span class="badge-live">CANLI</span>
+                    </div>
+
+                    <div class="status-grid">
+                        <div class="s-box">
+                            <span class="dot online"></span>
+                            <strong id="count-online">0</strong>
+                            <small>Çevrimiçi</small>
+                        </div>
+                        <div class="s-box">
+                            <span class="dot idle"></span>
+                            <strong id="count-idle">0</strong>
+                            <small>Boşta</small>
+                        </div>
+                        <div class="s-box">
+                            <span class="dot dnd"></span>
+                            <strong id="count-dnd">0</strong>
+                            <small>Rahatsız Etmeyin</small>
+                        </div>
+                        <div class="s-box">
+                            <span class="dot game"><i class="fa-solid fa-gamepad"></i></span>
+                            <strong id="count-playing">0</strong>
+                            <small>Oyunda</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" id="ses">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-headset icon-purple"></i>
+                            <span>Ses Kanalları</span>
+                        </div>
+                        <span class="count-pill" id="voice-count">0 Kanal</span>
+                    </div>
+                    <div class="voice-list" id="voiceList">
+                        <div class="empty-state">Ses kanalları yükleniyor...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. SATIR -->
+            <section class="grid-row-3" id="uyeler">
+                <div class="card members-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-user-check icon-purple"></i>
+                            <span>Şu An Aktif Üyeler</span>
+                        </div>
+                        <span class="count-pill" id="shown-members-count">0 Kişi</span>
+                    </div>
+                    <div class="members-grid" id="membersList">
+                        <div class="empty-state">Üye listesi yükleniyor...</div>
+                    </div>
+                </div>
+
+                <div class="card about-card" id="hakkinda">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fa-solid fa-star icon-purple"></i>
+                            <span id="about-title">Sunucu Hakkında</span>
+                        </div>
+                    </div>
+                    <p class="about-text" id="about-desc">
+                        Discord sunucu açıklaması yükleniyor...
+                    </p>
+                    <div class="about-meta">
+                        <div><span>Sunucu ID:</span> <strong id="meta-id">-</strong></div>
+                        <div><span>Son Güncelleme:</span> <strong id="meta-time">-</strong></div>
+                    </div>
+                    <div class="social-links" id="socialLinks"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="Js/Ts/app.js"></script>
+</body>
+</html>

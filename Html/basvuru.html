@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yetkili Başvuru | Discord Hub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Css/style.css">
+</head>
+<body>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="apply-wrap">
+        <div class="apply-header">
+            <a href="../index.html" class="back-btn">
+                <i class="fa-solid fa-arrow-left"></i> Panele Dön
+            </a>
+            <span class="badge-live">YETKİLİ ALIM</span>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fa-solid fa-file-signature icon-purple"></i>
+                    <span>Yetkili Başvuru Formu</span>
+                </div>
+            </div>
+
+            <form id="basvuruForm">
+                <div class="form-group">
+                    <label for="discordAd">Discord Kullanıcı Adın</label>
+                    <input type="text" id="discordAd" placeholder="Örn: kullaniciadi" required>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="yas">Yaşın</label>
+                        <input type="number" id="yas" min="13" max="99" placeholder="Örn: 18" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pozisyon">Başvurulan Pozisyon</label>
+                        <select id="pozisyon" required>
+                            <option value="Moderatör">Moderatör</option>
+                            <option value="Destek Ekibi">Destek Ekibi</option>
+                            <option value="Etkinlik Sorumlusu">Etkinlik Sorumlusu</option>
+                            <option value="Geliştirici / Tasarımcı">Geliştirici / Tasarımcı</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="aktiflik">Günlük Ortalama Aktiflik Süren</label>
+                    <input type="text" id="aktiflik" placeholder="Örn: Günde 4-5 saat" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="neden">Tecrübelerin ve Neden Yetkili Olmak İstiyorsun?</label>
+                    <textarea id="neden" rows="4" placeholder="Kendinden ve daha önceki sunucu tecrübelerinden bahset..." required></textarea>
+                </div>
+
+                <button type="submit" id="submitBtn" class="submit-btn">
+                    <i class="fa-solid fa-paper-plane"></i> Başvuruyu Gönder
+                </button>
+                <div id="formDurum" class="form-status"></div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="../Js/Ts/basvuru.js"></script>
+</body>
+</html>
