@@ -1,17 +1,9 @@
-export const DISCORD_CONFIG = {
-    // Örn: Davet linkin https://discord.gg/nera ise buraya sadece "nera" yaz
-    davetKodu: "DAVET_KODUNU_YAZ",
-    // Discord Sunucu Ayarları > Widget kısmından alacağın Sunucu ID'si
-    sunucuID: "SUNUCU_ID_YAZ",
-    // Yetkili başvurularının düşeceği Discord kanalının Webhook URL'si
-    basvuruWebhookURL: "",
-    // Verilerin otomatik yenilenme süresi (saniye)
-    yenilemeSuresiSn: 60,
-    // Sosyal medya linkleri (boş bırakılanlar sitede gizlenir)
-    sosyalMedya: {
-        youtube: "",
-        kick: "",
-        instagram: "",
-        tiktok: ""
-    }
+export const NERA_CONFIG = {
+    sunucuAdi: "NERA",
+    altBaslik: "Community Hub • Aktiflik Onay",
+    davetLinki: "https://discord.gg/wk3QkKYVyG",
+    // Discord Kanal Ayarları > Entegrasyonlar > Webhooklar > Webhook URL'sini Kopyala
+    aktiflikWebhookURL: "https://discord.com/api/webhooks/1585996637040545792/Jhc2MDWp7YRBeL3gDjJrFboxEZWgga1JyXMyzmwkc_7mxBBY72cAjGjdJre5vVsgx9af",
+    // Aynı kişinin tekrar basabilmesi için bekleme süresi (dakika). Örn: 60 dk veya 1440 (24 saat)
+    beklemeDakika: 60
 };

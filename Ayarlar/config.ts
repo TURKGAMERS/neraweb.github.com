@@ -1,36 +1,19 @@
-export interface SocialLinksConfig {
-    youtube: string;
-    kick: string;
-    instagram: string;
-    tiktok: string;
+export interface AktiflikConfig {
+    sunucuAdi: string;
+    altBaslik: string;
+    davetLinki: string;
+    aktiflikWebhookURL: string;
+    beklemeDakika: number;
 }
 
-export interface DiscordConfig {
-    davetKodu: string;
-    sunucuID: string;
-    basvuruWebhookURL: string;
-    yenilemeSuresiSn: number;
-    sosyalMedya: SocialLinksConfig;
-}
+export const NERA_CONFIG: AktiflikConfig = {
+    sunucuAdi: "NERA",
+    altBaslik: "Community Hub • Aktiflik Onay",
+    davetLinki: "https://discord.gg/wk3QkKYVyG",
 
-export const DISCORD_CONFIG: DiscordConfig = {
-    // Örn: Davet linkin https://discord.gg/nera ise buraya sadece "nera" yaz
-    davetKodu: "DAVET_KODUNU_YAZ",
+    // Discord Kanal Ayarları > Entegrasyonlar > Webhooklar > Webhook URL'sini Kopyala
+    aktiflikWebhookURL: "https://discord.com/api/webhooks/1585996637040545792/Jhc2MDWp7YRBeL3gDjJrFboxEZWgga1JyXMyzmwkc_7mxBBY72cAjGjdJre5vVsgx9af",
 
-    // Discord Sunucu Ayarları > Widget kısmından alacağın Sunucu ID'si
-    sunucuID: "SUNUCU_ID_YAZ",
-
-    // Yetkili başvurularının düşeceği Discord kanalının Webhook URL'si
-    basvuruWebhookURL: "",
-
-    // Verilerin otomatik yenilenme süresi (saniye)
-    yenilemeSuresiSn: 60,
-
-    // Sosyal medya linkleri (boş bırakılanlar sitede gizlenir)
-    sosyalMedya: {
-        youtube: "",
-        kick: "",
-        instagram: "",
-        tiktok: ""
-    }
+    // Aynı kişinin tekrar basabilmesi için bekleme süresi (dakika). Örn: 60 dk veya 1440 (24 saat)
+    beklemeDakika: 60
 };
